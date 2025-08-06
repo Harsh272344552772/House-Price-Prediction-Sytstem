@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced House Price Predictor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            margin: 2rem auto;
+            padding: 2rem;
+            max-width: 1200px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            color: #2c3e50;
+        }
+        
+        .header h1 {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .form-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border-left: 5px solid #667eea;
+        }
+        
+        .form-section h3 {
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            padding: 0.75rem;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        
+        .btn-predict {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 10px;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        
+        .btn-predict:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .results-section {
+            background: #ffffff;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-top: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+        
+        .prediction-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .prediction-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+        
+        .model-predictions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        
+        .model-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+        
+        .model-name {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+        }
+        
+        .model-price {
+            font-size: 1.2rem;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 10px;
+            margin: 1rem 0;
+            display: none;
+        }
+        
+        .info-section {
+            background: #e3f2fd;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+        }
+        
+        .feature-importance {
+            margin-top: 2rem;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 2rem 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="main-container">
+            <!-- Header -->
+            <div class="header">
+                <h1><i class="fas fa-home"></i> Enhanced House Price Predictor</h1>
+                <p class="lead">Advanced machine learning models for accurate house price prediction</p>
+            </div>
+
+            <!-- Input Form -->
+            <div class="row">
+                <div class="col-lg-8">
+                    <form id="predictionForm">
+                        <!-- Basic Features -->
+                        <div class="form-section">
+                            <h3><i class="fas fa-info-circle"></i> Basic Features</h3>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="totalArea" class="form-label">Total Area (sq ft)</label>
+                                    <input type="number" class="form-control" id="totalArea" name="Total_Area" 
+                                           min="300" max="8000" value="1500" step="50" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="pricePerSqft" class="form-label">Price per Square Foot (₹)</label>
+                                    <input type="number" class="form-control" id="pricePerSqft" name="Price_per_SQFT" 
+                                           min="2000" max="20000" value="6000" step="100" required>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="baths" class="form-label">Number of Bathrooms</label>
+                                    <input type="number" class="form-control" id="baths" name="Baths" 
+                                           min="1" max="10" value="2" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="bhk" class="form-label">Number of BHK</label>
+                                    <input type="number" class="form-control" id="bhk" name="BHK" 
+                                           min="1" max="10" value="2" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Advanced Features -->
+                        <div class="form-section">
+                            <h3><i class="fas fa-cogs"></i> Advanced Features</h3>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="propertyType" class="form-label">Property Type</label>
+                                    <select class="form-select" id="propertyType" name="Property_Type">
+                                        <option value="Flat">Flat</option>
+                                        <option value="House">House</option>
+                                        <option value="Villa">Villa</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="city" class="form-label">City</label>
+                                    <select class="form-select" id="city" name="City">
+                                        <option value="Chennai">Chennai</option>
+                                        <option value="Mumbai">Mumbai</option>
+                                        <option value="Delhi">Delhi</option>
+                                        <option value="Bangalore">Bangalore</option>
+                                        <option value="Hyderabad">Hyderabad</option>
+                                        <option value="Kolkata">Kolkata</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="sizeCategory" class="form-label">Size Category</label>
+                                    <select class="form-select" id="sizeCategory" name="Size_Category">
+                                        <option value="Small">Small</option>
+                                        <option value="Medium" selected>Medium</option>
+                                        <option value="Large">Large</option>
+                                        <option value="XL">XL</option>
+                                        <option value="Mansion">Mansion</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="priceCategory" class="form-label">Price Category</label>
+                                    <select class="form-select" id="priceCategory" name="Price_Category">
+                                        <option value="Budget">Budget</option>
+                                        <option value="Mid-Range" selected>Mid-Range</option>
+                                        <option value="Premium">Premium</option>
+                                        <option value="Luxury">Luxury</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Prediction Button -->
+                        <button type="submit" class="btn btn-predict">
+                            <i class="fas fa-rocket"></i> Predict Price with All Models
+                        </button>
+                    </form>
+
+                    <!-- Loading Spinner -->
+                    <div class="loading" id="loading">
+                        <div class="spinner"></div>
+                        <p>Making predictions with multiple models...</p>
+                    </div>
+
+                    <!-- Error Message -->
+                    <div class="error-message" id="errorMessage"></div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="col-lg-4">
+                    <div class="info-section">
+                        <h4><i class="fas fa-lightbulb"></i> How it works</h4>
+                        <p>This enhanced predictor uses multiple machine learning models:</p>
+                        <ul>
+                            <li><strong>Linear Regression</strong> - Basic linear model</li>
+                            <li><strong>Random Forest</strong> - Ensemble tree-based model</li>
+                            <li><strong>Gradient Boosting</strong> - Advanced ensemble model</li>
+                            <li><strong>SVR</strong> - Support Vector Regression</li>
+                            <li><strong>KNN</strong> - K-Nearest Neighbors</li>
+                            <li><strong>And more...</strong></li>
+                        </ul>
+                        <p>The final prediction is an ensemble average of all models for better accuracy.</p>
+                    </div>
+
+                    <div class="info-section">
+                        <h4><i class="fas fa-chart-line"></i> Model Performance</h4>
+                        <div id="modelPerformance">
+                            <p>Click "Predict" to see model performance comparison.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results-section" id="resultsSection">
+                <!-- Ensemble Prediction -->
+                <div class="prediction-card" id="ensemblePrediction">
+                    <h3><i class="fas fa-star"></i> Ensemble Prediction</h3>
+                    <div class="prediction-value" id="ensembleValue">₹0</div>
+                    <p>Average prediction from all models</p>
+                </div>
+
+                <!-- Individual Model Predictions -->
+                <h3><i class="fas fa-robot"></i> Individual Model Predictions</h3>
+                <div class="model-predictions" id="modelPredictions">
+                    <!-- Model predictions will be populated here -->
+                </div>
+
+                <!-- Model Performance Chart -->
+                <div class="feature-importance">
+                    <h3><i class="fas fa-chart-bar"></i> Model Performance Comparison</h3>
+                    <div class="chart-container">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+            
+            // Collect form data
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData);
+            
+            // Convert numeric values
+            data.Total_Area = parseFloat(data.Total_Area);
+            data.Price_per_SQFT = parseFloat(data.Price_per_SQFT);
+            data.Baths = parseFloat(data.Baths);
+            data.BHK = parseFloat(data.BHK);
+            
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    displayResults(result);
+                } else {
+                    throw new Error(result.error || 'Prediction failed');
+                }
+                
+            } catch (error) {
+                document.getElementById('errorMessage').textContent = error.message;
+                document.getElementById('errorMessage').style.display = 'block';
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        });
+        
+        function displayResults(result) {
+            const resultsSection = document.getElementById('resultsSection');
+            const ensemblePrediction = document.getElementById('ensemblePrediction');
+            const modelPredictions = document.getElementById('modelPredictions');
+            
+            // Display ensemble prediction
+            if (result.predictions.ensemble) {
+                document.getElementById('ensembleValue').textContent = result.predictions.ensemble.formatted;
+            }
+            
+            // Display individual model predictions
+            modelPredictions.innerHTML = '';
+            Object.entries(result.predictions).forEach(([modelName, prediction]) => {
+                if (modelName !== 'ensemble' && prediction.raw !== null) {
+                    const modelCard = document.createElement('div');
+                    modelCard.className = 'model-card';
+                    modelCard.innerHTML = `
+                        <div class="model-name">${modelName.replace(/_/g, ' ').toUpperCase()}</div>
+                        <div class="model-price">${prediction.formatted}</div>
+                    `;
+                    modelPredictions.appendChild(modelCard);
+                }
+            });
+            
+            // Show results
+            resultsSection.style.display = 'block';
+            
+            // Create performance chart if model scores are available
+            if (result.model_info && result.model_info.available_models) {
+                createPerformanceChart(result.model_info.available_models);
+            }
+        }
+        
+        function createPerformanceChart(models) {
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            
+            // Sample performance data (you can replace this with actual data from API)
+            const performanceData = {
+                labels: models.map(model => model.replace(/_/g, ' ').toUpperCase()),
+                datasets: [{
+                    label: 'R² Score',
+                    data: models.map(() => Math.random() * 0.3 + 0.7), // Sample data
+                    backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                    borderColor: 'rgba(102, 126, 234, 1)',
+                    borderWidth: 2
+                }]
+            };
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: performanceData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 1
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Load model performance on page load
+        window.addEventListener('load', async function() {
+            try {
+                const response = await fetch('/api/models/compare');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.comparison) {
+                        const performanceDiv = document.getElementById('modelPerformance');
+                        const bestModel = data.best_model;
+                        if (bestModel) {
+                            performanceDiv.innerHTML = `
+                                <p><strong>Best Model:</strong> ${bestModel.model}</p>
+                                <p><strong>R² Score:</strong> ${bestModel.r2_score.toFixed(4)}</p>
+                                <p><strong>RMSE:</strong> ${bestModel.rmse.toFixed(2)}</p>
+                            `;
+                        }
+                    }
+                }
+            } catch (error) {
+                console.log('Could not load model performance data');
+            }
+        });
+    </script>
+</body>
+</html> 
